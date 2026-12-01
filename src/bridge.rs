@@ -31,33 +31,45 @@ use crate::cdp;
 /// not a string: a VNC session is binary from the first challenge on, and
 /// anything that is not valid UTF-8 would be mangled in transit.
 struct Frame {
+    /// Raw message bytes.
     payload: Bytes,
+    /// Whether the bytes came from a text frame.
     text: bool,
 }
 
 /// The service a browser WebSocket is relayed to, split into the two halves
 /// the relay directions each own.
 pub(crate) struct Upstream {
+    /// Receives upstream messages.
     reader: Reader,
+    /// Sends messages to the upstream.
     writer: Writer,
 }
 
 /// Where an upstream's bytes come from.
 enum Reader {
+    /// Reads the VNC byte stream.
     Tcp(Tcp),
+    /// Reads framed browser debugging messages.
     Ws(SplitStream<WebSocketStream<MaybeTlsStream<TcpStream>>>),
 }
 
+/// Read half of a TCP upstream.
 struct Tcp {
+    /// Connected stream used for incoming bytes.
     stream: OwnedReadHalf,
 }
 
+/// Sending half of a TCP or WebSocket upstream.
 enum Writer {
+    /// Writes bytes to VNC.
     Tcp(OwnedWriteHalf),
+    /// Writes frames to the browser debugger.
     Ws(SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, UpstreamMessage>),
 }
 
 impl Upstream {
+    /// Connects a TCP upstream at the given address.
     pub(crate) async fn tcp<A>(address: A) -> io::Result<Self>
     where
         A: ToSocketAddrs,
@@ -69,6 +81,7 @@ impl Upstream {
         })
     }
 
+    /// Connects a WebSocket upstream at the discovered URL.
     async fn websocket(url: &str) -> Result<Self, String> {
         let (socket, response) = connect_async(url)
             .await
@@ -130,6 +143,7 @@ impl Reader {
 }
 
 impl Writer {
+    /// Sends bytes using the original frame type where supported.
     async fn write(&mut self, payload: &[u8], text: bool) -> io::Result<()> {
         match self {
             Self::Tcp(stream) => stream.write_all(payload).await,
@@ -145,6 +159,7 @@ impl Writer {
         }
     }
 
+    /// Closes the sending side of the upstream.
     async fn shutdown(&mut self) -> io::Result<()> {
         match self {
             Self::Tcp(stream) => stream.shutdown().await,
@@ -164,6 +179,7 @@ pub(crate) async fn serve(client: WebSocket, Upstream { reader, writer }: Upstre
     );
 }
 
+/// Forwards client frames to the upstream until the connection ends.
 async fn relay_to_upstream(mut client: SplitStream<WebSocket>, mut writer: Writer) {
     while let Some(message) = client.next().await {
         let (payload, text) = match message {
@@ -188,6 +204,7 @@ async fn relay_to_upstream(mut client: SplitStream<WebSocket>, mut writer: Write
     }
 }
 
+/// Forwards upstream messages to the client until the connection ends.
 async fn relay_to_client(mut reader: Reader, mut client: SplitSink<WebSocket, ClientMessage>) {
     while let Ok(Some(frame)) = reader.recv().await {
         let message = if frame.text {

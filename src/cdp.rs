@@ -16,8 +16,10 @@ use serde::Deserialize;
 /// surfaces the accompanying reason text.
 pub(crate) const CLOSE_UPSTREAM_UNAVAILABLE: u16 = 1000;
 
+/// The discovery endpoint's browser WebSocket address.
 #[derive(Deserialize)]
 struct Version {
+    /// URL advertised by the browser for its debugging connection.
     #[serde(rename = "webSocketDebuggerUrl")]
     web_socket_debugger_url: String,
 }

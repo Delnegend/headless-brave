@@ -109,10 +109,10 @@ The container runs as unprivileged user `headless` (UID 1000). Ensure the host d
 install -d -o 1000 -g 1000 /srv/headless-brave
 ```
 
-Named volumes defined in `compose.yaml` inherit directory permissions automatically on creation.
+Named volumes defined in `compose.yml` inherit directory permissions automatically on creation.
 
 ## Security & Network Isolation
 
 - **No authentication:** Ports `8000` (Web UI) and `9222` (CDP) provide unrestricted access to anyone who can reach them. Port `5900` requires a password, but the web UI retrieves it via `/api/config`.
-- **Loopback binding:** The default `compose.yaml` binds all published ports to `127.0.0.1` on the host. Do not expose these ports on public interfaces without an authenticating reverse proxy.
+- **Loopback binding:** The default `compose.yml` binds all published ports to `127.0.0.1` on the host. Do not expose these ports on public interfaces without an authenticating reverse proxy.
 - **Unprivileged execution:** The container runs as UID 1000 with Chromium's user-namespace sandbox active. It does not require root privileges or `--privileged`.

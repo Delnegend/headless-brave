@@ -30,11 +30,13 @@ use crate::{
 /// The home the image gives the container's user, and a place inside it for
 /// per-run state that is not worth a volume.
 const HOME: &str = "/home/headless";
+/// Directory for per-run VNC state.
 const RUNTIME_DIR: &str = "/home/headless/.x11vnc";
 
 /// The browser's repository, as a `.list` file, and the key that signs it.
 /// Both are baked into the image.
 const SOURCES_LIST: &str = "/etc/apt/sources.list.d/brave-browser-release.list";
+/// Keyring used to verify the browser repository.
 const SIGNING_KEY: &str = "/usr/share/keyrings/brave-browser-archive-keyring.gpg";
 
 /// How often the children are checked. A process dying is noticed within this,
@@ -48,10 +50,13 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
 /// A process this supervisor started, and what to call it in a log line.
 struct Service {
+    /// Name used in service logs.
     name: &'static str,
+    /// Running child process.
     child: Child,
 }
 
+/// Reason the supervisor stopped waiting.
 enum Outcome {
     /// Someone asked us to stop.
     Stopped(&'static str),
@@ -124,6 +129,7 @@ pub(crate) async fn run(config: Config) -> Result<()> {
     }
 }
 
+/// Returns the first exited child's name and status, if any.
 fn first_to_exit(services: &mut [Service]) -> Option<String> {
     // A child we cannot ask about yet is not a child that has gone.
     services
@@ -219,14 +225,17 @@ fn check_sandbox() -> Result<()> {
     Ok(())
 }
 
+/// Returns the directory containing X server sockets.
 fn screen_directory() -> PathBuf {
     PathBuf::from("/tmp/.X11-unix")
 }
 
+/// Returns the X socket path for the configured display.
 fn socket_path(session: &Session) -> PathBuf {
     screen_directory().join(format!("X{}", session.display))
 }
 
+/// Creates a required directory and reports what could not be created.
 async fn create(path: &Path, what: &str) -> Result<()> {
     if let Err(error) = tokio::fs::create_dir_all(path).await {
         bail!("cannot create {what} at {}: {error}", path.display());
@@ -253,6 +262,7 @@ fn make_shared(path: &Path) -> Result<()> {
         .with_context(|| format!("cannot make {} usable by all", path.display()))
 }
 
+/// Removes a stale file, logging failures other than absence.
 fn remove(path: &str) {
     if let Err(error) = std::fs::remove_file(path) {
         if error.kind() != std::io::ErrorKind::NotFound {
@@ -596,6 +606,7 @@ async fn capture(command: &mut Command, what: &str) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+/// Starts a named child process with standard input closed.
 fn start(name: &'static str, mut command: Command) -> Result<Service> {
     let child = command
         .stdin(Stdio::null())
@@ -604,6 +615,7 @@ fn start(name: &'static str, mut command: Command) -> Result<Service> {
     Ok(Service { name, child })
 }
 
+/// Builds the virtual X server command for the configured display.
 fn xvf(config: &Config) -> Command {
     let mut command = Command::new("Xvfb");
     command
@@ -617,12 +629,14 @@ fn xvf(config: &Config) -> Command {
     command
 }
 
+/// Builds the window manager command for the configured display.
 fn fluxbox(config: &Config) -> Command {
     let mut command = Command::new("fluxbox");
     command.env("DISPLAY", format!(":{}", config.session.display));
     command
 }
 
+/// Builds the browser command for the configured session.
 fn brave(config: &Config) -> Command {
     let session = &config.session;
     let mut command = Command::new(session.brave.binary());
@@ -664,6 +678,7 @@ fn cdp_port(config: &Config) -> u16 {
         .unwrap_or(9224)
 }
 
+/// Starts the VNC server with its generated password file.
 async fn x11vnc(config: &Config) -> Result<Service> {
     let password_file = Path::new(RUNTIME_DIR).join("passwd");
     // x11vnc only writes a password file on its own; the server then reads it.

@@ -17,7 +17,7 @@ Visit `http://127.0.0.1:8000` to view the desktop, or connect agents via `ws://1
 
 ## Run with Docker Compose
 
-A pre-configured `compose.yaml` is provided:
+A pre-configured `compose.yml` is provided:
 
 ```bash
 docker compose up -d

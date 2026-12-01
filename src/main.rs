@@ -23,6 +23,7 @@ async fn main() -> Result<()> {
     supervise::run(config).await
 }
 
+/// Installs logging with an environment filter or the default verbosity.
 fn init_tracing() {
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("headless_brave_web=info,warn"));

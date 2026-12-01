@@ -31,6 +31,7 @@ uuid = { version = "1.26.1", features = ["v4"] }
 # This binary exports nothing, so `pub` on anything in it claims a reachability
 # that does not exist. What is meant is `pub(crate)`, or nothing at all.
 unreachable_pub = "warn"
+missing_docs = "deny"
 
 [lints.clippy]
 # unreachable_pub, below, wants everything this binary does not export demoted
@@ -40,6 +41,7 @@ unreachable_pub = "warn"
 redundant_pub_crate = "allow"
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
+missing_docs_in_private_items = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 indexing_slicing = "deny"

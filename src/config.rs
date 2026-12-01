@@ -9,8 +9,11 @@ use serde::Serialize;
 /// so these settings decide what every visitor sees.
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct VncTarget {
+    /// Hostname of the VNC server.
     pub(crate) host: String,
+    /// TCP port of the VNC server.
     pub(crate) port: u16,
+    /// Password presented by the web client to VNC.
     pub(crate) password: String,
 }
 
@@ -19,9 +22,11 @@ pub(crate) struct VncTarget {
 pub(crate) struct Session {
     /// X display number, without the colon.
     pub(crate) display: u16,
+    /// Dimensions of the virtual screen.
     pub(crate) resolution: Resolution,
     /// Where the browser keeps its profile.
     pub(crate) profile: PathBuf,
+    /// Browser installation used by this session.
     pub(crate) brave: Brave,
 }
 
@@ -41,9 +46,12 @@ impl Brave {
     }
 }
 
+/// Width and height of the virtual display in pixels.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Resolution {
+    /// Horizontal pixel count.
     pub(crate) width: u32,
+    /// Vertical pixel count.
     pub(crate) height: u32,
 }
 
@@ -71,6 +79,7 @@ impl FromStr for Resolution {
     }
 }
 
+/// Runtime settings for the listeners, browser, and desktop.
 #[derive(Clone, Debug)]
 pub(crate) struct Config {
     /// Address for the web UI and its WebSocket bridge.
@@ -78,15 +87,18 @@ pub(crate) struct Config {
     /// Address for the CDP WebSocket proxy, kept separate so existing
     /// `ws://host:9222/` client configurations keep working. // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket -- doc comment naming a legacy client URL, not a connection this code makes
     pub(crate) cdp_addr: SocketAddr,
+    /// Connection details exposed to the VNC client.
     pub(crate) vnc: VncTarget,
     /// Brave's `DevTools` HTTP endpoint, used to discover the browser WebSocket.
     pub(crate) cdp_version_url: String,
     /// Where the noVNC client is served from, installed by the distribution.
     pub(crate) novnc_dir: PathBuf,
+    /// Desktop and browser settings.
     pub(crate) session: Session,
 }
 
 impl Config {
+    /// Loads configuration from environment variables and their defaults.
     pub(crate) fn from_env() -> Result<Self> {
         let bind = string("BIND_ADDR", "0.0.0.0");
         // 8000, not 80: the process is unprivileged, so it cannot bind a
@@ -128,16 +140,19 @@ impl Config {
     }
 }
 
+/// Parses a bind address and port into a socket address.
 fn resolve(bind: &str, port: u16) -> Result<SocketAddr> {
     format!("{bind}:{port}")
         .parse()
         .with_context(|| format!("cannot build a listen address from {bind}:{port}"))
 }
 
+/// Reads an environment variable or returns its default.
 fn string(key: &str, default: &str) -> String {
     env::var(key).unwrap_or_else(|_| default.to_owned())
 }
 
+/// Reads an absolute path from the environment or its default.
 fn path(key: &str, default: &str) -> Result<PathBuf> {
     let value = string(key, default);
     if !value.starts_with('/') {
@@ -146,6 +161,7 @@ fn path(key: &str, default: &str) -> Result<PathBuf> {
     Ok(PathBuf::from(value))
 }
 
+/// Reads a numeric environment variable or returns its default.
 fn number(key: &str, default: u16) -> Result<u16> {
     env::var(key).map_or_else(
         |_| Ok(default),

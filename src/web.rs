@@ -38,29 +38,36 @@ pub(crate) fn cdp_router(config: &Config) -> Router {
     Router::new().fallback(ws_cdp).with_state(config.clone())
 }
 
+/// Serves the embedded application page.
 async fn index() -> Response {
     html(assets::INDEX_HTML)
 }
 
+/// Serves the embedded application script without caching.
 async fn app_js() -> Response {
     // Our own page is compiled into the binary and changes with every image,
     // so a browser must not hold on to yesterday's copy.
     script(assets::APP_JS, "no-cache")
 }
 
+/// Configuration returned to the web client.
 #[derive(Serialize)]
 struct ApiConfig<'a> {
+    /// VNC connection details for the client.
     vnc: &'a VncTarget,
 }
 
+/// Returns the VNC settings as JSON.
 async fn api_config(State(config): State<Config>) -> Response {
     Json(ApiConfig { vnc: &config.vnc }).into_response()
 }
 
+/// Answers the HTTP health probe.
 async fn healthz() -> impl IntoResponse {
     (StatusCode::OK, "ok\n")
 }
 
+/// Upgrades a client connection and relays it to the VNC server.
 async fn websockify(State(config): State<Config>, ws: WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |socket| async move {
         let address = (config.vnc.host.as_str(), config.vnc.port);
@@ -79,12 +86,14 @@ async fn websockify(State(config): State<Config>, ws: WebSocketUpgrade) -> Respo
     })
 }
 
+/// Upgrades a client connection and relays it to the browser debugger.
 async fn ws_cdp(State(config): State<Config>, ws: WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |socket| async move {
         bridge::serve_cdp(socket, &config.cdp_version_url).await;
     })
 }
 
+/// Serves a noVNC asset confined to the configured directory.
 async fn novnc_file(
     State(config): State<Config>,
     AxumPath(requested): AxumPath<String>,
@@ -103,6 +112,7 @@ async fn novnc_file(
     }
 }
 
+/// Logs unexpected asset read failures while ignoring missing files.
 fn debug_missing(path: &Path, error: &std::io::Error) {
     // A missing file is ordinary: the client asks for things it does not
     // use, so it is not worth failing over.
@@ -129,6 +139,7 @@ fn resolve_within(root: &Path, requested: &str) -> Option<PathBuf> {
     path.starts_with(&root).then_some(path)
 }
 
+/// Chooses a content type for a noVNC asset by extension.
 fn content_type(path: &Path) -> &'static str {
     match path.extension().and_then(|extension| extension.to_str()) {
         Some("html") => "text/html; charset=utf-8",
@@ -146,6 +157,7 @@ fn content_type(path: &Path) -> &'static str {
     }
 }
 
+/// Builds an HTML response from an embedded page.
 fn html(body: &'static str) -> Response {
     (
         [
