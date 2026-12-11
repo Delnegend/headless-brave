@@ -31,7 +31,7 @@ podman run --rm --shm-size=2g \
 ```
 
 `--shm-size` is not optional: Chromium is unhappy on Docker's 64 MB default.
-Dependencies carry a 14-day supply-chain quarantine (`.cargo/config.toml`).
+Dependencies carry a 7-day supply-chain quarantine (`.cargo/config.toml`).
 
 ## One binary is the container
 
