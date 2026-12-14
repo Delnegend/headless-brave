@@ -77,6 +77,7 @@ jobs:
           test "$(docker inspect smoke --format '{{.Config.User}}')" = "headless"
 
       - name: It fails in the documented way here
+        shell: bash
         run: |
           # No sandbox here, so stopping with a clear reason is expected.
           for _ in $(seq 1 30); do

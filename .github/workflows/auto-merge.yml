@@ -1,4 +1,4 @@
-name: Auto-merge dependencies and releases
+name: Auto-merge dependencies
 
 on:
   workflow_run:
@@ -12,5 +12,3 @@ permissions:
 jobs:
   automerge:
     uses: Delnegend/actions/.github/workflows/reusable-auto-merge.yml@main  # nosemgrep
-    with:
-      extra-head-prefix: 'release/'
