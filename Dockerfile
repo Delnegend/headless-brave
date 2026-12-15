@@ -3,7 +3,12 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY src ./src
 COPY web ./web
-RUN cargo build --release --locked
+ARG BUILD_RUN=
+RUN --mount=type=cache,id=cargo-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=cargo-git,target=/usr/local/cargo/git \
+    --mount=type=cache,id=cargo-target,target=/src/target \
+    cargo build --release --locked \
+    && install -m 0755 target/release/headless-brave-web /usr/local/bin/headless-brave-web
 
 # The signing key for Brave's repository is fetched here so that wget and gnupg
 # do not have to be in the image that runs.
@@ -61,7 +66,7 @@ RUN echo "deb [arch=amd64 signed-by=/usr/share/keyrings/brave-browser-archive-ke
     && rm -rf /opt/brave.com /etc/cron.daily/brave-origin \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /src/target/release/headless-brave-web /usr/local/bin/headless-brave-web
+COPY --from=build /usr/local/bin/headless-brave-web /usr/local/bin/headless-brave-web
 
 EXPOSE 8000 5900 9222
 
